@@ -34,9 +34,15 @@ class OverlayService : Service() {
         val hud = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val cross = TextView(this).apply { text = "+"; textSize = 28f; setTextColor(Color.WHITE) }
         val menu = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setBackgroundColor(DEEP)
-            setPadding(24, 24, 24, 24); visibility = View.GONE
+            orientation = LinearLayout.VERTICAL; background = Slab(DEEP)
+            setPadding(32, 32, 32, 32); visibility = View.GONE
         }
+        menu.addView(TextView(this).apply {
+            text = "Lucid Client"; textSize = 20f; setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER; setPadding(0, 0, 0, 16)
+        })
+        val grid = GridLayout(this).apply { columnCount = 3 }
+        menu.addView(grid)
         for (name in listOf("Clock", "Session", "Battery", "Memory", "Ping", "Network", "Crosshair")) {
             val target = if (name == "Crosshair") cross else TextView(this).apply {
                 textSize = 14f; setTextColor(Color.WHITE); setShadowLayer(4f, 2f, 2f, Color.BLACK)
@@ -44,31 +50,29 @@ class OverlayService : Service() {
             }
             var on = prefs.getBoolean(name, name != "Crosshair")
             target.visibility = if (on) View.VISIBLE else View.GONE
-            menu.addView(slab(this, name, if (on) PURPLE else Color.DKGRAY) { tile ->
+            grid.addView(slab(this, name, if (on) PURPLE else Color.DKGRAY) { tile ->
                 on = !on
                 prefs.edit().putBoolean(name, on).apply()
                 target.visibility = if (on) View.VISIBLE else View.GONE
                 tile.background = Slab(if (on) PURPLE else Color.DKGRAY)
                 Rpc.show("modules", "Editing modules", "$name turned ${if (on) "on" else "off"}")
-            })
+            }, GridLayout.LayoutParams().apply { width = 300; height = 150; setMargins(10, 10, 10, 10) })
         }
-        val button = ImageView(this).apply { setImageResource(R.drawable.logo) }
+        val button = ImageView(this).apply { setImageResource(R.drawable.logo_round) }
 
         add(hud, 40, 220)
         add(cross, 0, 0, gravity = Gravity.CENTER, touch = false)
-        val menuPos = add(menu, 160, 40)
+        val menuPos = add(menu, 0, 0, gravity = Gravity.CENTER)
         val buttonPos = add(button, 20, 40, size = 120)
         drag(hud, hud.layoutParams as WindowManager.LayoutParams) {}
         drag(button, buttonPos) {
             if (menu.visibility == View.GONE) {
-                menuPos.x = buttonPos.x + 140; menuPos.y = buttonPos.y
-                wm.updateViewLayout(menu, menuPos)
-                menu.visibility = View.VISIBLE; menu.alpha = 0f; menu.translationX = -80f
-                menu.animate().alpha(1f).translationX(0f).setDuration(260).setInterpolator(OvershootInterpolator()).start()
+                menu.visibility = View.VISIBLE; menu.alpha = 0f; menu.scaleX = 0.8f; menu.scaleY = 0.8f
+                menu.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(OvershootInterpolator()).start()
                 button.animate().rotationBy(360f).setDuration(350).start()
                 Rpc.show("modules", "Editing modules", "Click GUI open")
             } else {
-                menu.animate().alpha(0f).translationX(-80f).setDuration(150).withEndAction { menu.visibility = View.GONE }.start()
+                menu.animate().alpha(0f).scaleX(0.8f).scaleY(0.8f).setDuration(150).withEndAction { menu.visibility = View.GONE }.start()
                 Rpc.show("playing", "Playing Minecraft Bedrock", "With Lucid HUD")
             }
         }
